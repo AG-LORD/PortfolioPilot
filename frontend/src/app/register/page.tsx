@@ -22,13 +22,19 @@ export default function RegisterPage() {
     setMessage(null);
     setSubmitting(true);
     try {
-      const { data, error: signUpError } = await createClient().auth.signUp({ email, password });
+      const { data, error: signUpError } = await createClient().auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
+      });
       if (signUpError) {
         setError(signUpError.message);
       } else if (data.session) {
         router.push("/dashboard");
       } else {
-        setMessage("Check your email to confirm your account, then log in.");
+        setMessage("If this email is new, check your inbox to confirm it. If you already have an account, log in or reset your password.");
       }
     } catch {
       setError("Account creation is currently unavailable. Please try again.");
@@ -59,12 +65,14 @@ export default function RegisterPage() {
             className={AUTH_INPUT}
             type="password"
             autoComplete="new-password"
-            minLength={8}
+            minLength={12}
+            title="Use at least 12 characters."
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
         </AuthField>
+        <p className="text-xs text-muted-foreground">Use at least 12 characters.</p>
         {error && <Notice tone="error">{error}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
         <Button type="submit" className="w-full" disabled={submitting}>

@@ -24,7 +24,7 @@ export default function LoginPage() {
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      setError(error.message);
+      setError(error.message === "Email not confirmed" ? error.message : "Email or password is incorrect.");
       return;
     }
 
@@ -70,6 +70,11 @@ export default function LoginPage() {
         <AuthField label="Password">
           <input className={AUTH_INPUT} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </AuthField>
+        <div className="text-right">
+          <Link href="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" className="w-full">
           Log in
         </Button>
