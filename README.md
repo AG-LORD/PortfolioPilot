@@ -4,6 +4,8 @@
 
 PortfolioPilot helps users build a portfolio, review an advisory stock allocation, track holdings and transactions, and monitor their portfolio over time.
 
+**Live Demo:** [https://portfolio-pilot-rust.vercel.app](https://portfolio-pilot-rust.vercel.app)
+
 Recommendations are suggestions only. PortfolioPilot does not place broker orders or execute trades automatically.
 
 ## Project Preview
