@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Notice, Section, Skeleton } from "@/components/ui/primitives";
 import { apiFetch, getAccessToken } from "@/lib/api";
@@ -66,6 +66,7 @@ export function OrderChecklist({ portfolioId, recommendationId, planCapital, onR
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(
     async (accessToken: string) => {
@@ -107,6 +108,16 @@ export function OrderChecklist({ portfolioId, recommendationId, planCapital, onR
 
   const ticked = rows?.filter((row) => row.checked) ?? [];
   const firstInvalid = ticked.map(rowError).find((error) => error !== null) ?? null;
+  const allChecked = rows !== null && rows.length > 0 && rows.every((row) => row.checked);
+  const someChecked = rows !== null && rows.some((row) => row.checked);
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = Boolean(someChecked && !allChecked);
+  }, [allChecked, someChecked]);
+
+  function updateAll(checked: boolean) {
+    setRows((current) => current?.map((row) => ({ ...row, checked })) ?? current);
+  }
 
   async function recordTicked() {
     if (ticked.length === 0 || firstInvalid) return;
@@ -147,7 +158,7 @@ export function OrderChecklist({ portfolioId, recommendationId, planCapital, onR
   }
 
   return (
-    <Section title="Order checklist" subtitle="Tick orders after you place them at your broker, adjust shares and prices to your fills, then record them.">
+    <Section title="Order checklist" subtitle="Check the orders you placed at your broker, then update the list with your actual fills.">
       {loadError && <Notice tone="error">{loadError}</Notice>}
       {portfolioValue !== null &&
         Number(planCapital) > 0 &&
@@ -169,9 +180,8 @@ export function OrderChecklist({ portfolioId, recommendationId, planCapital, onR
         </div>
       )}
       {rows !== null && rows.length === 0 && (
-        <div className="flex items-center gap-3 rounded-lg border border-success/25 bg-success/10 p-4" role="status">
-          <CheckCircle2 className="text-success" size={20} aria-hidden="true" />
-          <p className="font-semibold">Your holdings match your plan ✓</p>
+        <div className="rounded-lg border border-success/25 bg-success/10 p-4" role="status">
+          <p className="font-semibold">Your holdings match your plan</p>
         </div>
       )}
       {rows !== null && rows.length > 0 && (
@@ -181,7 +191,14 @@ export function OrderChecklist({ portfolioId, recommendationId, planCapital, onR
               <thead>
                 <tr>
                   <th className="w-12">
-                    <span className="sr-only">Placed</span>
+                    <input
+                      ref={selectAllRef}
+                      aria-label={allChecked ? "Clear all orders" : "Select all orders"}
+                      type="checkbox"
+                      checked={allChecked}
+                      onChange={(event) => updateAll(event.target.checked)}
+                      className="size-4 accent-primary"
+                    />
                   </th>
                   <th>Side</th>
                   <th>Ticker</th>
@@ -270,7 +287,7 @@ export function OrderChecklist({ portfolioId, recommendationId, planCapital, onR
             </p>
             <div className="flex flex-col items-start gap-1 sm:items-end">
               <Button disabled={ticked.length === 0 || firstInvalid !== null || submitting} onClick={() => void recordTicked()}>
-                {submitting ? "Recording…" : `Record ticked orders${ticked.length ? ` (${ticked.length})` : ""}`}
+                {submitting ? "Recording…" : `Record checked orders${ticked.length ? ` (${ticked.length})` : ""}`}
               </Button>
               {firstInvalid && <p className="text-xs text-destructive">{firstInvalid}</p>}
             </div>

@@ -9,6 +9,10 @@ class PortfolioCapitalAddRequest(BaseModel):
     amount: Decimal = Field(gt=0)
 
 
+class PortfolioNameUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
 class PortfolioCreate(BaseModel):
     name: str = Field(max_length=100)
     purpose: str | None = Field(default=None, max_length=255)

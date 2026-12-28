@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowDownRight, ArrowUpRight, Plus, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   CASH_COLOR,
   ChartLegend,
@@ -13,9 +13,9 @@ import {
   type DonutSlice,
 } from "@/components/charts/Charts";
 import { PlanStatusBanner, type PlanStatus } from "@/components/plan/PlanStatusBanner";
-import { AddMoneyDialog, DeletePortfolioDialog, RecordTradeDialog } from "@/components/portfolio/PortfolioDialogs";
+import { AddMoneyDialog, DeletePortfolioDialog, RenamePortfolioDialog, RecordTradeDialog } from "@/components/portfolio/PortfolioDialogs";
 import { PortfolioHealth } from "@/components/portfolio/PortfolioHealth";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import {
   Breadcrumbs,
   Metric,
@@ -221,7 +221,7 @@ export default function PortfolioDetailPage() {
   const [transactionsError, setTransactionsError] = useState<string | null>(null);
   const [valuationError, setValuationError] = useState<string | null>(null);
 
-  const [dialog, setDialog] = useState<"trade" | "money" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"trade" | "money" | "delete" | "rename" | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
 
   async function loadPlanStatus(token: string, loaded: Portfolio) {
@@ -364,7 +364,15 @@ export default function PortfolioDetailPage() {
   return (
     <PageContainer>
       <Breadcrumbs current={portfolio.name} />
-      <PageTitle eyebrow={eyebrow} title={portfolio.name} />
+      <PageTitle
+        eyebrow={eyebrow}
+        title={portfolio.name}
+        action={
+          <Button variant="outline" size="sm" onClick={() => setDialog("rename")}>
+            <Pencil size={14} aria-hidden="true" /> Edit name
+          </Button>
+        }
+      />
       <PortfolioTabs portfolioId={portfolioId} active="current" />
 
       {planStatus && <PlanStatusBanner status={planStatus} planHref={planHref} />}
@@ -423,7 +431,7 @@ export default function PortfolioDetailPage() {
 
       <div className={cn("grid gap-6", mixSlices.length > 0 && "lg:grid-cols-[0.8fr_1.4fr]")}>
         {mixSlices.length > 0 && (
-          <Section title="Holdings mix">
+          <Section title="Holdings mix" subtitle="Actual holdings and cash today">
             <div className="rounded-lg border border-border bg-card p-4">
               <Donut
                 slices={mixSlices}
@@ -457,11 +465,16 @@ export default function PortfolioDetailPage() {
 
       <Section
         title="Transactions"
-        subtitle="Orders recorded in PortfolioPilot"
+        subtitle="Recent activity"
         action={
-          <Button variant="outline" size="sm" onClick={() => setDialog("trade")}>
-            Record a trade manually
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDialog("trade")}>
+              Record trade
+            </Button>
+            <ButtonLink variant="outline" size="sm" href={`/dashboard/portfolios/${portfolioId}/transactions`}>
+              View history
+            </ButtonLink>
+          </div>
         }
       >
         {transactionsError && <Notice tone="error">{transactionsError}</Notice>}
@@ -471,7 +484,7 @@ export default function PortfolioDetailPage() {
             No transactions yet.
           </div>
         )}
-        {transactions !== null && transactions.length > 0 && <TransactionList transactions={transactions} />}
+        {transactions !== null && transactions.length > 0 && <TransactionList transactions={transactions.slice(0, 5)} />}
       </Section>
 
       <Section title="Portfolio health" subtitle="From your current holdings and prices">
@@ -499,6 +512,15 @@ export default function PortfolioDetailPage() {
 
       <RecordTradeDialog open={dialog === "trade"} portfolioId={portfolioId} onClose={() => setDialog(null)} onRecorded={reload} />
       <AddMoneyDialog open={dialog === "money"} portfolioId={portfolioId} onClose={() => setDialog(null)} onAdded={reload} />
+      <RenamePortfolioDialog
+        open={dialog === "rename"}
+        portfolioId={portfolioId}
+        portfolioName={portfolio.name}
+        onClose={() => setDialog(null)}
+        onRenamed={async () => {
+          await reload();
+        }}
+      />
       <DeletePortfolioDialog
         open={dialog === "delete"}
         portfolioId={portfolioId}

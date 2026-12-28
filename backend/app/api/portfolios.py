@@ -19,7 +19,8 @@ from app.schemas.holding import HoldingRead
 from app.schemas.drift import PortfolioDriftRead
 from app.schemas.optimization import TargetAllocationItem, TargetAllocationRead
 from app.schemas.overview import PortfolioOverviewRead
-from app.schemas.portfolio import PortfolioCapitalAddRequest, PortfolioCreate, PortfolioRead
+from app.schemas.portfolio import PortfolioCapitalAddRequest, PortfolioCreate, PortfolioNameUpdate, PortfolioRead
+from app.services.portfolios import update_portfolio_name
 from app.schemas.portfolio_snapshot import PortfolioSnapshotRead
 from app.schemas.rebalance import (
     RebalanceExecutionRead,
@@ -112,6 +113,16 @@ def read_own_portfolio(
     db: Session = Depends(get_db),
 ):
     return get_portfolio(db, user_id, portfolio_id)
+
+
+@router.patch("/{portfolio_id}", response_model=PortfolioRead)
+def update_own_portfolio(
+    portfolio_id: UUID,
+    data: PortfolioNameUpdate,
+    user_id=Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    return update_portfolio_name(db, user_id, portfolio_id, data)
 
 
 @router.delete("/{portfolio_id}", status_code=status.HTTP_204_NO_CONTENT)

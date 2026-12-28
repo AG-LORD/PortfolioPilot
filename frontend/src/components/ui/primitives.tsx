@@ -95,7 +95,7 @@ export function Breadcrumbs({ current }: { current?: string }) {
   );
 }
 
-export function PortfolioTabs({ portfolioId, active }: { portfolioId: string; active: "current" | "plan" }) {
+export function PortfolioTabs({ portfolioId, active }: { portfolioId: string; active: "current" | "plan" | "transactions" }) {
   const base = `/dashboard/portfolios/${portfolioId}`;
   const tab = (isActive: boolean) =>
     cn(
@@ -113,6 +113,13 @@ export function PortfolioTabs({ portfolioId, active }: { portfolioId: string; ac
         aria-current={active === "plan" ? "page" : undefined}
       >
         Plan
+      </Link>
+      <Link
+        href={`${base}/transactions`}
+        className={tab(active === "transactions")}
+        aria-current={active === "transactions" ? "page" : undefined}
+      >
+        Transactions
       </Link>
     </nav>
   );

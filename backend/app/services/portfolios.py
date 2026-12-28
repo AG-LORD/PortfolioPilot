@@ -16,7 +16,7 @@ from app.models import (
     RiskProfile,
     Transaction,
 )
-from app.schemas.portfolio import PortfolioCreate
+from app.schemas.portfolio import PortfolioCreate, PortfolioNameUpdate
 
 
 def create_portfolio(db: Session, user_id: UUID, data: PortfolioCreate) -> Portfolio:
@@ -64,6 +64,25 @@ def get_portfolio_for_update(db: Session, user_id: UUID, portfolio_id: UUID) -> 
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Portfolio not found",
         )
+    return portfolio
+
+
+def update_portfolio_name(
+    db: Session,
+    user_id: UUID,
+    portfolio_id: UUID,
+    data: PortfolioNameUpdate,
+) -> Portfolio:
+    portfolio = get_portfolio_for_update(db, user_id, portfolio_id)
+    name = data.name.strip()
+    if not name:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Portfolio name is required",
+        )
+    portfolio.name = name
+    db.commit()
+    db.refresh(portfolio)
     return portfolio
 
 def delete_portfolio(db: Session, user_id: UUID, portfolio_id: UUID) -> None:
