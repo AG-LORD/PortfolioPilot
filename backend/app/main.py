@@ -21,6 +21,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://0.0.0.0:3000",
         "http://192.168.50.1:3000",
+        "https://portfolio-pilot-rust.vercel.app",
     ],
     allow_methods=["*"],
     allow_headers=["*"],
