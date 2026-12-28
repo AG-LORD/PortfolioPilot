@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, CircleDashed, ClipboardList } from "lucide-react";
+import { CircleDashed, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 
@@ -25,14 +25,14 @@ export function PlanStatusBanner({ status, planHref }: { status: PlanStatus; pla
     title = "Active plan";
     detail = status.message;
   } else if (matched) {
-    title = "Holdings match your plan ✓";
+    title = "Holdings match your plan";
     detail = `All orders from your plan adopted on ${formatDate(status.adoptedAt)} have been recorded.`;
   } else {
     title = `${status.remaining} order${status.remaining === 1 ? "" : "s"} remaining`;
-    detail = "Place them at your broker, then tick them off in the plan's order checklist.";
+    detail = "Place them at your broker, then mark them in the plan's order checklist.";
   }
 
-  const Icon = matched ? CheckCircle2 : pending ? ClipboardList : CircleDashed;
+  const Icon = matched ? CircleDashed : pending ? ClipboardList : CircleDashed;
 
   return (
     <div
@@ -45,11 +45,13 @@ export function PlanStatusBanner({ status, planHref }: { status: PlanStatus; pla
       )}
     >
       <div className="flex items-center gap-3">
-        <Icon
-          size={20}
-          aria-hidden="true"
-          className={cn("shrink-0", matched ? "text-success" : pending ? "text-warning-foreground" : "text-muted-foreground")}
-        />
+        {!matched && (
+          <Icon
+            size={20}
+            aria-hidden="true"
+            className={cn("shrink-0", pending ? "text-warning-foreground" : "text-muted-foreground")}
+          />
+        )}
         <div>
           <p className="font-semibold">{title}</p>
           <p className="text-xs text-muted-foreground">{detail}</p>

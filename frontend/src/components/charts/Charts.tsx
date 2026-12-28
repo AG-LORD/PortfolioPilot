@@ -146,12 +146,26 @@ export function Donut({ slices, centerLabel, centerValue }: { slices: DonutSlice
             paddingAngle={2}
             stroke="none"
             isAnimationActive={false}
+            activeShape={false}
           >
             {slices.map((slice) => (
               <Cell key={slice.name} fill={slice.color} />
             ))}
           </Pie>
-          <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatPercent(Number(value), 1)} />
+          <Tooltip
+            cursor={false}
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null;
+              const name = String(payload[0].name ?? "");
+              const value = Number(payload[0].value ?? 0);
+              return (
+                <div className="rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground shadow-md">
+                  <p className="font-bold">{name}</p>
+                  <p className="mt-0.5 tabular-nums text-muted-foreground">{formatPercent(value, 1)}</p>
+                </div>
+              );
+            }}
+          />
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
@@ -166,14 +180,14 @@ export function Donut({ slices, centerLabel, centerValue }: { slices: DonutSlice
 
 export function DonutLegend({ slices }: { slices: DonutSlice[] }) {
   return (
-    <ul className="space-y-3">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Chart holdings">
       {slices.map((slice) => (
-        <li key={slice.name} className="flex items-center justify-between gap-3 text-sm">
-          <span className="flex min-w-0 items-center gap-2">
-            <i className="size-2.5 shrink-0 rounded-sm" style={{ background: slice.color }} aria-hidden="true" />
-            <span className="truncate">{slice.name}</span>
+        <li key={slice.name} className="min-w-0">
+          <span className="flex items-center gap-2">
+            <i className="size-2.5 shrink-0 rounded-full" style={{ background: slice.color }} aria-hidden="true" />
+            <span className="truncate text-sm font-bold">{slice.name}</span>
           </span>
-          <span className="font-semibold tabular-nums">{formatPercent(slice.weight, 1)}</span>
+          <span className="ml-[18px] block text-xs tabular-nums text-muted-foreground">{formatPercent(slice.weight, 1)}</span>
         </li>
       ))}
     </ul>

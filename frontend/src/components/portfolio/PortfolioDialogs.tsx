@@ -273,3 +273,86 @@ export function DeletePortfolioDialog(props: { open: boolean; portfolioId: strin
     </Modal>
   );
 }
+
+// --- Rename portfolio -------------------------------------------------------------
+
+function RenamePortfolioForm({
+  portfolioId,
+  portfolioName,
+  onClose,
+  onRenamed,
+}: {
+  portfolioId: string;
+  portfolioName: string;
+  onClose: () => void;
+  onRenamed: (name: string) => Promise<void>;
+}) {
+  const [name, setName] = useState(portfolioName);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Enter a portfolio name.");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      setError(null);
+      const accessToken = await requireToken();
+      await apiFetch(`/portfolios/${portfolioId}`, accessToken, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      await onRenamed(trimmed);
+      onClose();
+    } catch (err) {
+      console.error("Failed to rename portfolio:", err);
+      setError(getErrorMessage(err, "The portfolio name couldn't be changed."));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <DialogFrame titleId="rename-portfolio-title" title="Edit portfolio name" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Portfolio name</span>
+          <input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="off" autoFocus />
+        </label>
+        {error && <Notice tone="error">{error}</Notice>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={submitting || !name.trim()}>
+            {submitting ? "Saving…" : "Save name"}
+          </Button>
+        </div>
+      </form>
+    </DialogFrame>
+  );
+}
+
+export function RenamePortfolioDialog(props: {
+  open: boolean;
+  portfolioId: string;
+  portfolioName: string;
+  onClose: () => void;
+  onRenamed: (name: string) => Promise<void>;
+}) {
+  return (
+    <Modal open={props.open} onClose={props.onClose} labelledBy="rename-portfolio-title">
+      <RenamePortfolioForm
+        portfolioId={props.portfolioId}
+        portfolioName={props.portfolioName}
+        onClose={props.onClose}
+        onRenamed={props.onRenamed}
+      />
+    </Modal>
+  );
+}

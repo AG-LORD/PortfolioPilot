@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowRight, CheckCircle2, ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
 import {
   CASH_COLOR,
   ChartEmpty,
@@ -15,7 +15,7 @@ import { OrderChecklist } from "@/components/plan/OrderChecklist";
 import { StockAnalysisDrawer } from "@/components/recommendation/StockAnalysisDrawer";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { Metric, Notice, Section, Skeleton, SourcePill } from "@/components/ui/primitives";
+import { Metric, Notice, Section, Skeleton } from "@/components/ui/primitives";
 import { apiFetch, getAccessToken } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { getErrorMessage } from "@/lib/errors";
@@ -58,10 +58,6 @@ function planEstimate(item: { expected_return: string; expected_return_used?: st
 // Percentages on the plan page use one decimal.
 function pct(value: string | number) {
   return formatPercent(value, 1);
-}
-
-function universeLabel(universe: string) {
-  return universe === "NIFTY50" ? "NIFTY 50" : universe === "CUSTOM" ? "Your picked stocks" : universe;
 }
 
 // One sentence from the backend's not_selected reasons; counting only, no maths on values.
@@ -127,7 +123,6 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
   const [adopting, setAdopting] = useState(false);
   const [adoptError, setAdoptError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<DrawerTarget | null>(null);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [preview, setPreview] = useState<HistoryPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [showAllNotSelected, setShowAllNotSelected] = useState(false);
@@ -217,19 +212,20 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
               </Button>
             )}
             {adopted && (
-              <p className="mt-6 flex items-center gap-2 text-sm font-semibold text-success">
-                <CheckCircle2 size={16} aria-hidden="true" /> This is the plan your portfolio follows.
-              </p>
+              <p className="mt-6 text-sm font-semibold text-success">This is your active plan.</p>
             )}
           </div>
           <div className="border-t border-border bg-muted/30 p-4 lg:border-t-0 lg:border-l">
-            <Donut slices={slices} centerLabel="Capital" centerValue={formatCompactINR(recommendation.capital)} />
+            <p className="text-center text-xs text-muted-foreground">Suggested allocation for this plan</p>
+            <Donut slices={slices} centerLabel="Plan capital" centerValue={formatCompactINR(recommendation.capital)} />
             <ul className="grid grid-cols-3 gap-2 text-center text-xs">
               {slices.map((slice) => (
                 <li key={slice.name} className="min-w-0">
-                  <i className="mx-auto mb-1 block size-2 rounded-full" style={{ background: slice.color }} aria-hidden="true" />
-                  <span className="block font-semibold tabular-nums">{pct(slice.weight)}</span>
-                  <span className="block wrap-break-word">{slice.name === "Cash" ? "cash" : slice.name}</span>
+                  <span className="flex items-center justify-center gap-1.5">
+                    <i className="size-2 shrink-0 rounded-full" style={{ background: slice.color }} aria-hidden="true" />
+                    <span className="block max-w-full truncate font-bold">{slice.name === "Cash" ? "Cash" : slice.name}</span>
+                  </span>
+                  <span className="mt-1 block tabular-nums text-muted-foreground">{pct(slice.weight)}</span>
                 </li>
               ))}
             </ul>
@@ -256,7 +252,6 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
                     <th>Estimate</th>
                     <th>Weight</th>
                     <th>Amount</th>
-                    <th>Source</th>
                     <th>
                       <span className="sr-only">Details</span>
                     </th>
@@ -282,9 +277,6 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
                         {limitLabel(a) && <small>{limitLabel(a)}</small>}
                       </td>
                       <td className="tabular-nums">{formatPrice(a.amount)}</td>
-                      <td>
-                        <SourcePill source={a.source} />
-                      </td>
                       <td className="text-right">
                         <Button variant="outline" size="sm" onClick={() => setDrawer({ ticker: a.ticker, mode: "selected" })}>
                           Why? <CircleHelp size={14} aria-hidden="true" />
@@ -300,7 +292,6 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
                     <td className="tabular-nums">{pct(recommendation.cash_weight)}</td>
                     <td className="tabular-nums">{formatPrice(recommendation.cash_amount)}</td>
                     <td />
-                    <td />
                   </tr>
                 </tbody>
               </table>
@@ -313,7 +304,7 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
                       <p className="font-bold">{a.ticker}</p>
                       {a.sector && <p className="text-xs text-muted-foreground">{a.sector}</p>}
                     </div>
-                    <SourcePill source={a.source} />
+                    <span className="text-xs text-muted-foreground">{a.sector ?? "Stock"}</span>
                   </div>
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
                     <div>
@@ -438,56 +429,8 @@ export function PlanView({ recommendation, adopted, adoptedAt, onAdopt }: Props)
         </Section>
       )}
 
-      <div className="mb-4 rounded-lg border border-border bg-card">
-        <Button
-          variant="ghost"
-          className="h-auto w-full justify-between rounded-lg px-5 py-4"
-          aria-expanded={advancedOpen}
-          aria-controls="advanced-details"
-          onClick={() => setAdvancedOpen(!advancedOpen)}
-        >
-          <span>Advanced details</span>
-          <ChevronDown size={17} className={cn("transition", advancedOpen && "rotate-180")} aria-hidden="true" />
-        </Button>
-        {advancedOpen && (
-          <dl id="advanced-details" className="grid gap-5 border-t border-border p-5 text-sm sm:grid-cols-3">
-            {[
-              ["Maximum per stock", pct(recommendation.constraints.max_position_weight)],
-              ["Maximum per sector", recommendation.constraints.max_sector_weight != null ? pct(recommendation.constraints.max_sector_weight) : "—"],
-              ["Target volatility", pct(recommendation.constraints.target_volatility)],
-              ["Method", recommendation.return_model === "ml" ? "ML-assisted analysis" : "Historical averages"],
-              ["Model version", recommendation.model_version ?? "—"],
-              [
-                "Forecast date",
-                recommendation.forecast_as_of
-                  ? `${formatDate(recommendation.forecast_as_of)}${
-                      recommendation.forecast_source === "precomputed"
-                        ? " (nightly model run)"
-                        : recommendation.forecast_source === "on_request"
-                          ? " (computed on request)"
-                          : ""
-                    }`
-                  : "—",
-              ],
-              [
-                "Universe",
-                `${universeLabel(recommendation.universe)}${recommendation.universe_as_of ? ` · list of ${formatDate(recommendation.universe_as_of)}` : ""}`,
-              ],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="mt-1 font-bold break-all">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} labelledBy="adopt-title" describedBy="adopt-body">
         <div className="p-6">
-          <div className="mb-4 grid size-11 place-items-center rounded-md bg-primary/10 text-primary">
-            <CheckCircle2 aria-hidden="true" />
-          </div>
           <h2 id="adopt-title" className="text-xl font-bold">
             Adopt this plan?
           </h2>

@@ -2,10 +2,11 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, Pencil, RefreshCw } from "lucide-react";
 import { PlanView } from "@/components/plan/PlanView";
 import { StockSelector } from "@/components/stocks/StockSelector";
 import { Button } from "@/components/ui/Button";
+import { RenamePortfolioDialog } from "@/components/portfolio/PortfolioDialogs";
 import { Breadcrumbs, Notice, PageContainer, PageTitle, PortfolioTabs, RiskBadge, Section, Skeleton } from "@/components/ui/primitives";
 import { apiFetch, getAccessToken } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -39,6 +40,7 @@ function PlanPageView() {
   const [showGeneratePanel, setShowGeneratePanel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("loading");
+  const [renameOpen, setRenameOpen] = useState(false);
   const initHandled = useRef(false);
 
   const loadHistory = useCallback(
@@ -165,7 +167,16 @@ function PlanPageView() {
       <PageTitle
         eyebrow={eyebrow}
         title={portfolio?.name ?? "Plan"}
-        action={riskCategory ? <RiskBadge category={riskCategory} className="px-3 py-1.5 text-xs" /> : undefined}
+        action={
+          <div className="flex items-center gap-2">
+            {riskCategory ? <RiskBadge category={riskCategory} className="px-3 py-1.5 text-xs" /> : null}
+            {portfolio ? (
+              <Button variant="outline" size="sm" onClick={() => setRenameOpen(true)}>
+                <Pencil size={14} aria-hidden="true" /> Edit name
+              </Button>
+            ) : null}
+          </div>
+        }
       />
       <PortfolioTabs portfolioId={portfolioId} active="plan" />
 
@@ -263,6 +274,17 @@ function PlanPageView() {
             </ul>
           )}
         </Section>
+      )}
+      {portfolio && (
+        <RenamePortfolioDialog
+          open={renameOpen}
+          portfolioId={portfolioId}
+          portfolioName={portfolio.name}
+          onClose={() => setRenameOpen(false)}
+          onRenamed={async (name) => {
+            setPortfolio((current) => (current ? { ...current, name } : current));
+          }}
+        />
       )}
     </PageContainer>
   );
